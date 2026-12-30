@@ -30,7 +30,10 @@ enum CheckUntrackedSubCommand {
 
 #[derive(Subcommand)]
 enum BackupSubcommand {
-    Ls,
+    Ls {
+        #[arg(long, default_value_t = false)]
+        plain: bool,
+    },
     Size,
 }
 
@@ -53,8 +56,8 @@ fn main() -> Result<(), rootcause::compat::MainReport> {
         } => gardener::untracked::print_untracked(),
         Command::CheckTracked => gardener::tracked::check_tracked(),
         Command::Backup {
-            command: BackupSubcommand::Ls,
-        } => gardener::backup::ls(),
+            command: BackupSubcommand::Ls { plain },
+        } => gardener::backup::ls(plain),
         Command::Backup {
             command: BackupSubcommand::Size,
         } => gardener::backup::size(),

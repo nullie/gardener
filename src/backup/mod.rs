@@ -1,5 +1,8 @@
 mod file_visitor;
 
+#[cfg(test)]
+mod tests;
+
 use std::path::Path;
 
 use rootcause::Result;
@@ -14,16 +17,18 @@ use crate::{
     presentation::UntrackedPath,
 };
 
-pub fn ls() -> Result<()> {
+pub fn ls(plain: bool) -> Result<()> {
     let config = Config::load()?;
     let tree = config.to_tree()?;
 
-    file_visitor::Visitor::visit_fs(Path::new("/"), &tree, LsReporter)?;
+    file_visitor::Visitor::visit_fs(Path::new("/"), &tree, LsReporter { plain })?;
 
     Ok(())
 }
 
-struct LsReporter;
+struct LsReporter {
+    plain: bool,
+}
 
 impl file_visitor::Reporter for LsReporter {
     fn report_file(
@@ -34,10 +39,26 @@ impl file_visitor::Reporter for LsReporter {
         maybe_props: Option<Props>,
     ) {
         if maybe_props.is_none_or(|props| props.storage_class.should_backup()) {
+            if self.plain {
+                println!("{}", path.display());
+            } else {
+                println!(
+                    "{}: {} {:?}",
+                    UntrackedPath::new(path, fs::Entry::File(file_type)),
+                    len,
+                    maybe_props
+                );
+            }
+        }
+    }
+
+    fn report_dir(&mut self, path: &std::path::Path, maybe_props: Option<Props>) {
+        if self.plain {
+            println!("{}", path.display());
+        } else {
             println!(
-                "{}: {} {:?}",
-                UntrackedPath::new(path, fs::Entry::File(file_type)),
-                len,
+                "{}: {:?}",
+                UntrackedPath::new(path, fs::Entry::Dir(())),
                 maybe_props
             );
         }
@@ -78,4 +99,6 @@ impl file_visitor::Reporter for SizeReporter {
     ) {
         self.size += len;
     }
+
+    fn report_dir(&mut self, _path: &std::path::Path, _maybe_props: Option<Props>) {}
 }

@@ -15,6 +15,8 @@ pub(super) trait Reporter {
         len: u64,
         maybe_props: Option<Props>,
     );
+
+    fn report_dir(&mut self, path: &std::path::Path, maybe_props: Option<Props>);
 }
 
 pub(super) struct Visitor<R: Reporter> {
@@ -42,7 +44,7 @@ impl<R: Reporter> Visitor<R> {
 impl<'a, R: Reporter> walker::Visitor<Props<'a>> for Visitor<R> {
     fn visit_dir(
         &mut self,
-        _path: &Path,
+        path: &Path,
         declared: decl::Entry<Props>,
         has_declared_children: bool,
     ) -> ControlFlow<(), ()> {
@@ -51,6 +53,7 @@ impl<'a, R: Reporter> walker::Visitor<Props<'a>> for Visitor<R> {
                 .maybe_props
                 .is_none_or(|props| props.storage_class.should_backup())
         {
+            self.reporter.report_dir(path, declared.maybe_props);
             ControlFlow::Continue(())
         } else {
             ControlFlow::Break(())
