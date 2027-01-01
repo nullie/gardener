@@ -9,6 +9,7 @@
     ./backup.nix
     ./home-manager.nix
     ./system-modules.nix
+    ./tree.nix
     ./user-modules.nix
   ];
 
@@ -37,22 +38,7 @@
             };
           };
         in
-        types.submodule {
-          options = {
-            data = lib.mkOption {
-              type = types.nullOr paths;
-              default = null;
-            };
-            cache = lib.mkOption {
-              type = types.nullOr paths;
-              default = null;
-            };
-            ephemeral = lib.mkOption {
-              type = types.nullOr paths;
-              default = null;
-            };
-          };
-        };
+        types.attrsOf paths;
       systemModuleConfig = moduleConfig true;
       userModuleConfig = moduleConfig false;
     in
@@ -123,7 +109,7 @@
     };
 
   config.environment = lib.mkIf config.services.gardener.enable {
-    etc."gardener.json".text = builtins.toJSON config.services.gardener;
+    etc."gardener.json".text = builtins.toJSON config.services.gardener.tree;
 
     systemPackages = [ config.services.gardener.package ];
   };
